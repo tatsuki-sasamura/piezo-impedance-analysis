@@ -91,13 +91,26 @@ clean
 ### Plot Admittance Spectrum (Manual)
 
 ```bash
+# Basic usage - saves plot to output/ directory
 python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV
+
+# Save as PDF
+python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV -f pdf
+
+# Custom output directory
+python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV -o plots
+
+# Show interactively (requires X11/display server)
+python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV --show
 ```
 
-This will display an interactive plot showing:
+**Output**: Plots are automatically saved to the `output/` directory (or custom directory with `-o`).
+
+**Plot features**:
 - Admittance vs. frequency
 - Peak admittance marked with value and frequency
 - Annotated resonance point
+- High resolution (300 DPI) for publications
 
 ## Project Structure
 

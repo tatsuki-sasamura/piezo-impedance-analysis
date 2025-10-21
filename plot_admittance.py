@@ -4,16 +4,26 @@ Plot admittance spectrum from HIOKI impedance analyzer CSV data.
 Marks the maximum admittance point with its value.
 
 Usage:
-    python plot_admittance.py <csv_file>
+    python plot_admittance.py <csv_file> [options]
+
+Options:
+    --save, -s          Save plot to file (default: True)
+    --show              Show plot interactively (requires display)
+    --output DIR, -o    Output directory (default: output/)
+    --format FMT, -f    Output format: png, pdf, svg (default: png)
 
 Example:
     python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV
-    python plot_admittance.py data/Plate1_Medium_1.8-2.2MHz_180449.CSV
+    python plot_admittance.py data/Plate1_Medium_1.8-2.2MHz_180449.CSV --show
+    python plot_admittance.py data/Plate1_Medium_1.8-2.2MHz_180449.CSV -o plots -f pdf
 """
 
 import sys
 import os
+import argparse
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend by default
 import matplotlib.pyplot as plt
 import csv
 
@@ -96,29 +106,58 @@ def plot_admittance(freq, admittance, filename):
 
 def main():
     """Main function to handle command line arguments and plotting."""
-    if len(sys.argv) != 2:
-        print("Usage: python plot_admittance.py <csv_file>")
-        sys.exit(1)
+    parser = argparse.ArgumentParser(
+        description='Plot admittance spectrum from HIOKI impedance analyzer CSV data.'
+    )
+    parser.add_argument('csv_file', help='Path to CSV file')
+    parser.add_argument('--save', '-s', action='store_true', default=True,
+                        help='Save plot to file (default: True)')
+    parser.add_argument('--show', action='store_true', default=False,
+                        help='Show plot interactively (requires display)')
+    parser.add_argument('--output', '-o', default='output',
+                        help='Output directory (default: output/)')
+    parser.add_argument('--format', '-f', default='png',
+                        choices=['png', 'pdf', 'svg'],
+                        help='Output format (default: png)')
 
-    filename = sys.argv[1]
+    args = parser.parse_args()
 
     try:
         # Read data
-        print(f"Reading data from: {filename}")
-        freq, admittance = read_hioki_csv(filename)
+        print(f"Reading data from: {args.csv_file}")
+        freq, admittance = read_hioki_csv(args.csv_file)
         print(f"Loaded {len(freq)} data points")
 
         # Plot
-        fig = plot_admittance(freq, admittance, filename)
+        fig = plot_admittance(freq, admittance, args.csv_file)
 
-        # Display
-        plt.show()
+        # Save plot
+        if args.save:
+            # Create output directory if it doesn't exist
+            os.makedirs(args.output, exist_ok=True)
+
+            # Generate output filename
+            base_name = os.path.splitext(os.path.basename(args.csv_file))[0]
+            output_file = os.path.join(args.output, f"{base_name}.{args.format}")
+
+            # Save figure
+            fig.savefig(output_file, dpi=300, bbox_inches='tight')
+            print(f"✓ Plot saved to: {output_file}")
+
+        # Display (if requested and display available)
+        if args.show:
+            try:
+                plt.show()
+            except Exception as e:
+                print(f"Warning: Cannot display plot (no display available): {e}")
 
     except FileNotFoundError:
-        print(f"Error: File '{filename}' not found")
+        print(f"Error: File '{args.csv_file}' not found")
         sys.exit(1)
     except Exception as e:
         print(f"Error: {e}")
+        import traceback
+        traceback.print_exc()
         sys.exit(1)
 
 
