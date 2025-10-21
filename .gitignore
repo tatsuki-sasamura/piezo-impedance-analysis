@@ -123,6 +123,10 @@ dmypy.json
 *.pdf
 *.svg
 
+# Direnv and local environment files
+.local/
+.env_aliases
+
 # Backup files
 *.bak
 *~
