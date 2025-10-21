@@ -1,0 +1,97 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "piezo-impedance-analysis"
+version = "0.1.0"
+description = "Piezoelectric impedance analysis and visualization tools"
+authors = [
+    {name = "Tatsuki Sasamura", email = "tatsuki.sasamura@ieee.org"}
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.21.0",
+    "matplotlib>=3.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.0.0",
+    "flake8>=6.0.0",
+    "pylint>=3.0.0",
+    "black>=24.0.0",
+    "isort>=5.10.0",
+    "ipykernel",
+]
+
+[tool.black]
+line-length = 100
+target-version = ['py310']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.pylint.main]
+py-version = "3.10"
+fail-under = 10.0
+ignore = ["CVS"]
+ignore-patterns = ["^\\.\\#"]
+ignore-paths = ["^venv", "^.venv"]
+max-line-length = 100
+
+[tool.pylint.design]
+max-module-lines = 1000
+
+[tool.pylint.similarities]
+min-similarity-lines = 15
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
+[tool.coverage.run]
+source = ["."]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__init__.py",
+    "*/setup.py",
+    "*/venv/*",
+    "*/.venv/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if self.debug:",
+    "if TYPE_CHECKING:",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if 0:",
+    "if __name__ == .__main__.:",
+    "@(abc\\.)?abstractmethod",
+]
+precision = 2
+show_missing = true
+skip_covered = false
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+[tool.coverage.xml]
+output = "coverage.xml"
+
+[tool.pyright]
+include = ["."]
+exclude = ["tests", "venv", ".venv", "build", "dist", "data"]
+pythonVersion = "3.10"
+typeCheckingMode = "basic"
+reportMissingImports = false

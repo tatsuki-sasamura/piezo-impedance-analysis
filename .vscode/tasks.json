@@ -1,0 +1,75 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Lint (flake8)",
+            "type": "shell",
+            "command": "${workspaceFolder}/venv/bin/flake8 .",
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Lint (pylint)",
+            "type": "shell",
+            "command": "${workspaceFolder}/venv/bin/pylint *.py",
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Lint",
+            "dependsOn": [
+                "Lint (flake8)",
+                "Lint (pylint)"
+            ],
+            "presentation": {
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Run tests",
+            "type": "shell",
+            "command": "${workspaceFolder}/venv/bin/pytest -q",
+            "group": "test",
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Lint and Test",
+            "dependsOn": [
+                "Lint",
+                "Run tests"
+            ],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Format with Black",
+            "type": "shell",
+            "command": "${workspaceFolder}/venv/bin/black .",
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Sort imports (isort)",
+            "type": "shell",
+            "command": "${workspaceFolder}/venv/bin/isort .",
+            "presentation": {
+                "reveal": "always"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
