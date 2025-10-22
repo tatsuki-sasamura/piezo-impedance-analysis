@@ -61,9 +61,63 @@ def read_hioki_csv(filename):
     return np.array(freq), np.array(admittance)
 
 
+def calculate_fwhm(freq, admittance):
+    """
+    Calculate FWHM (Full Width at Half Maximum) at 1/sqrt(2) * max level.
+
+    Args:
+        freq: Array of frequencies in Hz
+        admittance: Array of admittance values in Siemens
+
+    Returns:
+        fwhm: FWHM in Hz
+        freq_left: Left frequency at threshold
+        freq_right: Right frequency at threshold
+        threshold: Threshold level (max / sqrt(2))
+    """
+    max_idx = np.argmax(admittance)
+    max_admittance = admittance[max_idx]
+
+    # Calculate threshold at 1/sqrt(2) of maximum
+    threshold = max_admittance / np.sqrt(2)
+
+    # Find left crossing (before peak)
+    left_idx = None
+    for i in range(max_idx, 0, -1):
+        if admittance[i] <= threshold:
+            # Linear interpolation for more accurate crossing point
+            if i < max_idx:
+                t = (threshold - admittance[i]) / (admittance[i+1] - admittance[i])
+                freq_left = freq[i] + t * (freq[i+1] - freq[i])
+            else:
+                freq_left = freq[i]
+            left_idx = i
+            break
+
+    # Find right crossing (after peak)
+    right_idx = None
+    for i in range(max_idx, len(admittance) - 1):
+        if admittance[i] <= threshold:
+            # Linear interpolation for more accurate crossing point
+            if i > max_idx:
+                t = (threshold - admittance[i-1]) / (admittance[i] - admittance[i-1])
+                freq_right = freq[i-1] + t * (freq[i] - freq[i-1])
+            else:
+                freq_right = freq[i]
+            right_idx = i
+            break
+
+    # If we found both crossings, calculate FWHM
+    if left_idx is not None and right_idx is not None:
+        fwhm = freq_right - freq_left
+        return fwhm, freq_left, freq_right, threshold
+    else:
+        return None, None, None, threshold
+
+
 def plot_admittance(freq, admittance, filename):
     """
-    Plot admittance vs frequency and mark maximum point.
+    Plot admittance vs frequency and mark maximum point, FWHM, and Q-factor.
 
     Args:
         freq: Array of frequencies in Hz
@@ -75,23 +129,66 @@ def plot_admittance(freq, admittance, filename):
     max_freq = freq[max_idx]
     max_admittance = admittance[max_idx]
 
+    # Calculate FWHM and Q-factor
+    fwhm, freq_left, freq_right, threshold = calculate_fwhm(freq, admittance)
+
     # Create plot
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(12, 7))
 
     # Plot admittance
     ax.plot(freq / 1e6, admittance * 1e3, 'b-', linewidth=1.5, label='Admittance')
 
     # Mark maximum point
     ax.plot(max_freq / 1e6, max_admittance * 1e3, 'ro', markersize=10,
-            label=f'Max: {max_admittance*1e3:.3f} mS @ {max_freq/1e6:.4f} MHz')
+            label=f'Peak: {max_admittance*1e3:.3f} mS @ {max_freq/1e6:.4f} MHz')
 
-    # Add annotation for maximum point
-    ax.annotate(f'{max_admittance*1e3:.3f} mS\n{max_freq/1e6:.4f} MHz',
-                xy=(max_freq / 1e6, max_admittance * 1e3),
-                xytext=(10, 10), textcoords='offset points',
-                fontsize=10, color='red',
-                bbox=dict(boxstyle='round,pad=0.5', fc='yellow', alpha=0.7),
-                arrowprops=dict(arrowstyle='->', connectionstyle='arc3,rad=0', color='red'))
+    # Plot FWHM if calculated successfully
+    if fwhm is not None:
+        # Horizontal line at threshold level
+        ax.axhline(y=threshold * 1e3, color='g', linestyle='--', linewidth=1.5, alpha=0.7,
+                   label=f'Threshold (1/√2 × max)')
+
+        # Vertical lines at FWHM boundaries
+        ax.axvline(x=freq_left / 1e6, color='g', linestyle=':', linewidth=1.5, alpha=0.5)
+        ax.axvline(x=freq_right / 1e6, color='g', linestyle=':', linewidth=1.5, alpha=0.5)
+
+        # Mark FWHM points
+        ax.plot([freq_left / 1e6, freq_right / 1e6], [threshold * 1e3, threshold * 1e3],
+                'go', markersize=8)
+
+        # Calculate Q-factor
+        q_factor = max_freq / fwhm
+
+        # Add annotation for maximum point with FWHM and Q-factor
+        annotation_text = (
+            f'{max_admittance*1e3:.3f} mS\n'
+            f'{max_freq/1e6:.4f} MHz\n'
+            f'FWHM: {fwhm/1e3:.2f} kHz\n'
+            f'Q: {q_factor:.1f}'
+        )
+        ax.annotate(annotation_text,
+                    xy=(max_freq / 1e6, max_admittance * 1e3),
+                    xytext=(15, 15), textcoords='offset points',
+                    fontsize=10, color='red',
+                    bbox=dict(boxstyle='round,pad=0.5', fc='yellow', alpha=0.8),
+                    arrowprops=dict(arrowstyle='->', connectionstyle='arc3,rad=0', color='red'))
+
+        # Add FWHM annotation
+        fwhm_mid = (freq_left + freq_right) / 2e6
+        ax.annotate(f'FWHM = {fwhm/1e3:.2f} kHz',
+                    xy=(fwhm_mid, threshold * 1e3),
+                    xytext=(0, -25), textcoords='offset points',
+                    fontsize=9, color='green',
+                    bbox=dict(boxstyle='round,pad=0.3', fc='lightgreen', alpha=0.7),
+                    ha='center')
+    else:
+        # If FWHM calculation failed, show basic annotation
+        ax.annotate(f'{max_admittance*1e3:.3f} mS\n{max_freq/1e6:.4f} MHz',
+                    xy=(max_freq / 1e6, max_admittance * 1e3),
+                    xytext=(10, 10), textcoords='offset points',
+                    fontsize=10, color='red',
+                    bbox=dict(boxstyle='round,pad=0.5', fc='yellow', alpha=0.7),
+                    arrowprops=dict(arrowstyle='->', connectionstyle='arc3,rad=0', color='red'))
 
     # Labels and formatting
     ax.set_xlabel('Frequency (MHz)', fontsize=12)
