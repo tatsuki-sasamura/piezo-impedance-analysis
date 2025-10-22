@@ -6,6 +6,8 @@ Analysis and visualization tools for piezoelectric impedance measurements from H
 
 - Read and parse HIOKI IM7581 CSV data files
 - Plot admittance spectra with automatic peak detection
+- Calculate FWHM and Quality factor for resonator characterization
+- IEEE-style publication-ready plots using scienceplots
 - Annotate resonance frequencies and maximum admittance values
 
 ## Installation
@@ -111,8 +113,9 @@ python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV --show
 - Peak admittance marked with value and frequency
 - FWHM (Full Width at Half Maximum) at 1/√2 × max level
 - Quality factor Q = f₀ / FWHM (measure of resonator sharpness)
-- Visual indicators for FWHM boundaries
-- High resolution (300 DPI) for publications
+- Visual indicators for FWHM boundaries (green dashed/dotted lines)
+- IEEE publication style with LaTeX rendering
+- High resolution (300 DPI) for journal publications
 
 ## Project Structure
 
