@@ -136,8 +136,8 @@ def plot_admittance(freq, admittance, filename):
     # Calculate FWHM and Q-factor
     fwhm, freq_left, freq_right, threshold = calculate_fwhm(freq, admittance)
 
-    # Create plot
-    fig, ax = plt.subplots(figsize=(7, 5))
+    # Create plot (use IEEE style default figsize)
+    fig, ax = plt.subplots()
 
     # Plot admittance
     ax.plot(freq / 1e6, admittance * 1e3, 'b-', linewidth=1.5, label='Admittance')
