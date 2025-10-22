@@ -25,6 +25,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend by default
 import matplotlib.pyplot as plt
+import scienceplots  # Enable science plot styles
 import csv
 
 
@@ -124,6 +125,9 @@ def plot_admittance(freq, admittance, filename):
         admittance: Array of admittance values in Siemens
         filename: Original filename for plot title
     """
+    # Apply IEEE style from scienceplots
+    plt.style.use(['science', 'ieee'])
+
     # Find maximum admittance
     max_idx = np.argmax(admittance)
     max_freq = freq[max_idx]
@@ -133,7 +137,7 @@ def plot_admittance(freq, admittance, filename):
     fwhm, freq_left, freq_right, threshold = calculate_fwhm(freq, admittance)
 
     # Create plot
-    fig, ax = plt.subplots(figsize=(12, 7))
+    fig, ax = plt.subplots(figsize=(7, 5))
 
     # Plot admittance
     ax.plot(freq / 1e6, admittance * 1e3, 'b-', linewidth=1.5, label='Admittance')
@@ -146,7 +150,7 @@ def plot_admittance(freq, admittance, filename):
     if fwhm is not None:
         # Horizontal line at threshold level
         ax.axhline(y=threshold * 1e3, color='g', linestyle='--', linewidth=1.5, alpha=0.7,
-                   label=f'Threshold (1/√2 × max)')
+                   label=r'Threshold ($1/\sqrt{2} \times$ max)')
 
         # Vertical lines at FWHM boundaries
         ax.axvline(x=freq_left / 1e6, color='g', linestyle=':', linewidth=1.5, alpha=0.5)
@@ -159,19 +163,25 @@ def plot_admittance(freq, admittance, filename):
         # Calculate Q-factor
         q_factor = max_freq / fwhm
 
-        # Add annotation for maximum point with FWHM and Q-factor
+        # Add text box with metrics in upper right corner (to avoid title overlap)
         annotation_text = (
-            f'{max_admittance*1e3:.3f} mS\n'
-            f'{max_freq/1e6:.4f} MHz\n'
+            f'Peak: {max_admittance*1e3:.3f} mS\n'
+            f'$f_0$: {max_freq/1e6:.4f} MHz\n'
             f'FWHM: {fwhm/1e3:.2f} kHz\n'
-            f'Q: {q_factor:.1f}'
+            f'$Q$: {q_factor:.1f}'
         )
-        ax.annotate(annotation_text,
-                    xy=(max_freq / 1e6, max_admittance * 1e3),
-                    xytext=(15, 15), textcoords='offset points',
-                    fontsize=10, color='red',
-                    bbox=dict(boxstyle='round,pad=0.5', fc='yellow', alpha=0.8),
-                    arrowprops=dict(arrowstyle='->', connectionstyle='arc3,rad=0', color='red'))
+        # Use axes coordinates to place box in upper right, avoiding title
+        ax.text(0.98, 0.65, annotation_text,
+                transform=ax.transAxes,
+                fontsize=9,
+                verticalalignment='top',
+                horizontalalignment='right',
+                bbox=dict(boxstyle='round,pad=0.5', facecolor='wheat', alpha=0.8))
+
+        # Keep the arrow pointing to peak
+        ax.annotate('', xy=(max_freq / 1e6, max_admittance * 1e3),
+                    xytext=(0.98, 0.65), textcoords='axes fraction',
+                    arrowprops=dict(arrowstyle='->', color='red', lw=1.5))
 
         # Add FWHM annotation
         fwhm_mid = (freq_left + freq_right) / 2e6
@@ -183,19 +193,25 @@ def plot_admittance(freq, admittance, filename):
                     ha='center')
     else:
         # If FWHM calculation failed, show basic annotation
-        ax.annotate(f'{max_admittance*1e3:.3f} mS\n{max_freq/1e6:.4f} MHz',
-                    xy=(max_freq / 1e6, max_admittance * 1e3),
-                    xytext=(10, 10), textcoords='offset points',
-                    fontsize=10, color='red',
-                    bbox=dict(boxstyle='round,pad=0.5', fc='yellow', alpha=0.7),
-                    arrowprops=dict(arrowstyle='->', connectionstyle='arc3,rad=0', color='red'))
+        annotation_text = (
+            f'Peak: {max_admittance*1e3:.3f} mS\n'
+            f'$f_0$: {max_freq/1e6:.4f} MHz'
+        )
+        ax.text(0.98, 0.65, annotation_text,
+                transform=ax.transAxes,
+                fontsize=9,
+                verticalalignment='top',
+                horizontalalignment='right',
+                bbox=dict(boxstyle='round,pad=0.5', facecolor='wheat', alpha=0.8))
+        ax.annotate('', xy=(max_freq / 1e6, max_admittance * 1e3),
+                    xytext=(0.98, 0.65), textcoords='axes fraction',
+                    arrowprops=dict(arrowstyle='->', color='red', lw=1.5))
 
-    # Labels and formatting
-    ax.set_xlabel('Frequency (MHz)', fontsize=12)
-    ax.set_ylabel('Admittance (mS)', fontsize=12)
-    ax.set_title(f'Admittance Spectrum: {os.path.basename(filename)}', fontsize=14, fontweight='bold')
-    ax.grid(True, alpha=0.3)
-    ax.legend(loc='best', fontsize=10)
+    # Labels and formatting (IEEE style handles font sizes)
+    ax.set_xlabel('Frequency (MHz)')
+    ax.set_ylabel('Admittance (mS)')
+    ax.set_title(f'Admittance Spectrum: {os.path.basename(filename)}')
+    ax.legend(loc='upper left')
 
     plt.tight_layout()
     return fig
