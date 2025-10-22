@@ -107,9 +107,11 @@ python plot_admittance.py data/Reference_Broad_1-3MHz_175711.CSV --show
 **Output**: Plots are automatically saved to the `output/` directory (or custom directory with `-o`).
 
 **Plot features**:
-- Admittance vs. frequency
+- Admittance vs. frequency spectrum
 - Peak admittance marked with value and frequency
-- Annotated resonance point
+- FWHM (Full Width at Half Maximum) at 1/√2 × max level
+- Quality factor Q = f₀ / FWHM (measure of resonator sharpness)
+- Visual indicators for FWHM boundaries
 - High resolution (300 DPI) for publications
 
 ## Project Structure
